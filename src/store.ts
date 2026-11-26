@@ -1,0 +1,474 @@
+import { randomUUID } from "crypto";
+import { promises as fs } from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { hashPassword, verifyPassword } from "./password.js";
+import {
+  DEFAULT_LANGUAGE_OPTIONS,
+  normalizeSpokenLanguages,
+  slugifyLanguage,
+  titleCaseLanguage,
+} from "./languages.js";
+import { uniqueSlug } from "./slug.js";
+import type {
+  AdminPublic,
+  AdminUser,
+  CompanyInput,
+  CompanySettings,
+  Department,
+  Employee,
+  EmployeeInput,
+  Language,
+  StoreData,
+} from "./types.js";
+
+export const DEFAULT_ADMIN_EMAIL = "admin@sandai.com";
+export const DEFAULT_ADMIN_PASSWORD = "Sandai@123";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(__dirname, "..");
+const DATA_DIR = path.join(ROOT, "data");
+const STORE_PATH = path.join(DATA_DIR, "store.json");
+
+const defaultCompany = (): CompanySettings => ({
+  name: "SANDAI",
+  logoUrl: "/sandai-logo.png",
+  slogan: "SMART STRATEGY STRONGER TOMORROW",
+});
+
+function normalizeEmployee(raw: Record<string, unknown>, fallbackDeptId = ""): Employee {
+  const name = String(raw.name ?? "").trim();
+  const now = new Date().toISOString();
+  const bio = String(raw.bio ?? "").trim();
+  const position = String(raw.position ?? "").trim();
+  return {
+    id: String(raw.id ?? randomUUID()),
+    name,
+    bio,
+    position,
+    departmentId: String(raw.departmentId ?? fallbackDeptId),
+    email: String(raw.email ?? "").trim(),
+    photoUrl: String(raw.photoUrl ?? "").trim(),
+    phone: String(raw.phone ?? "").trim(),
+    telegram: String(raw.telegram ?? "").trim(),
+    facebook: String(raw.facebook ?? "").trim(),
+    tiktok: String(raw.tiktok ?? "").trim(),
+    linkedin: String(raw.linkedin ?? "").trim(),
+    spokenLanguages: normalizeSpokenLanguages(raw.spokenLanguages),
+    slug: String(raw.slug ?? "").trim() || uniqueSlug(name || "employee", []),
+    createdAt: String(raw.createdAt ?? now),
+    updatedAt: String(raw.updatedAt ?? now),
+  };
+}
+
+function normalizeAdmin(raw: Record<string, unknown>): AdminUser {
+  const now = new Date().toISOString();
+  return {
+    id: String(raw.id ?? randomUUID()),
+    name: String(raw.name ?? "Admin").trim() || "Admin",
+    email: String(raw.email ?? "").trim().toLowerCase(),
+    passwordHash: String(raw.passwordHash ?? ""),
+    createdAt: String(raw.createdAt ?? now),
+  };
+}
+
+function defaultAdmins(): AdminUser[] {
+  return [
+    {
+      id: randomUUID(),
+      name: "SANDAI Admin",
+      email: DEFAULT_ADMIN_EMAIL,
+      passwordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
+      createdAt: new Date().toISOString(),
+    },
+  ];
+}
+
+function defaultLanguages(now = new Date().toISOString()): Language[] {
+  return DEFAULT_LANGUAGE_OPTIONS.map((option) => ({
+    id: randomUUID(),
+    name: option.label,
+    slug: option.value,
+    createdAt: now,
+  }));
+}
+
+function normalizeLanguage(raw: Record<string, unknown>): Language | null {
+  const name = titleCaseLanguage(String(raw.name ?? "").trim());
+  const slug = slugifyLanguage(String(raw.slug ?? name));
+  if (!name || !slug) return null;
+  return {
+    id: String(raw.id ?? randomUUID()),
+    name,
+    slug,
+    createdAt: String(raw.createdAt ?? new Date().toISOString()),
+  };
+}
+
+function mergeLanguageCatalog(
+  existing: Language[],
+  employees: Employee[],
+): Language[] {
+  const bySlug = new Map<string, Language>();
+  for (const lang of defaultLanguages()) {
+    bySlug.set(lang.slug, lang);
+  }
+  for (const lang of existing) {
+    bySlug.set(lang.slug, lang);
+  }
+  for (const employee of employees) {
+    for (const slug of employee.spokenLanguages) {
+      if (bySlug.has(slug)) continue;
+      bySlug.set(slug, {
+        id: randomUUID(),
+        name: titleCaseLanguage(slug.replace(/-/g, " ")),
+        slug,
+        createdAt: new Date().toISOString(),
+      });
+    }
+  }
+  return Array.from(bySlug.values()).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function normalizeStore(raw: Record<string, unknown>): StoreData {
+  const companyRaw = (raw.company as Record<string, unknown> | undefined) ?? {};
+  const departments = Array.isArray(raw.departments)
+    ? (raw.departments as Department[])
+    : [];
+  const employeesRaw = Array.isArray(raw.employees) ? raw.employees : [];
+  const employees = employeesRaw.map((item) =>
+    normalizeEmployee(item as Record<string, unknown>, departments[0]?.id ?? ""),
+  );
+
+  const used: string[] = [];
+  for (const employee of employees) {
+    const slug = uniqueSlug(
+      employee.slug || employee.name,
+      used.map((s) => `x::${s}`),
+    );
+    employee.slug = slug;
+    used.push(slug);
+  }
+
+  const languagesRaw = Array.isArray(raw.languages) ? raw.languages : [];
+  const languagesParsed = languagesRaw
+    .map((item) => normalizeLanguage(item as Record<string, unknown>))
+    .filter((item): item is Language => Boolean(item));
+  const languages = mergeLanguageCatalog(languagesParsed, employees);
+
+  const adminsRaw = Array.isArray(raw.admins) ? raw.admins : [];
+  let admins = adminsRaw
+    .map((item) => normalizeAdmin(item as Record<string, unknown>))
+    .filter((admin) => admin.email && admin.passwordHash);
+  if (admins.length === 0) {
+    admins = defaultAdmins();
+  }
+
+  return {
+    company: {
+      name: String(companyRaw.name ?? "SANDAI").trim() || "SANDAI",
+      logoUrl:
+        String(companyRaw.logoUrl ?? "/sandai-logo.png").trim() || "/sandai-logo.png",
+      slogan:
+        String(companyRaw.slogan ?? "SMART STRATEGY STRONGER TOMORROW").trim() ||
+        "SMART STRATEGY STRONGER TOMORROW",
+    },
+    departments,
+    languages,
+    employees,
+    admins,
+  };
+}
+
+const seedData = (): StoreData => {
+  const now = new Date().toISOString();
+  const departments: Department[] = [
+    { id: randomUUID(), name: "Executive", createdAt: now },
+    { id: randomUUID(), name: "Engineering", createdAt: now },
+    { id: randomUUID(), name: "Marketing", createdAt: now },
+    { id: randomUUID(), name: "People & Culture", createdAt: now },
+  ];
+
+  return {
+    company: defaultCompany(),
+    departments,
+    languages: defaultLanguages(now),
+    employees: [
+      {
+        id: randomUUID(),
+        name: "Bobby Tandy",
+        bio: "Hello! Welcome to my digital namecard. Feel free to reach out anytime.",
+        position: "Project manager",
+        departmentId: departments[2].id,
+        email: "bobby.tandy@sandai.com",
+        photoUrl: "",
+        phone: "096 7777 256",
+        telegram: "t.me/bobby.tandy",
+        facebook: "www.facebook.com/bobby.tandy",
+        tiktok: "www.tiktok.com/@bobby_tandy",
+        linkedin: "www.linkedin.com/in/bobbytandy",
+        spokenLanguages: ["khmer", "english", "chinese"],
+        slug: "bobby-tandy",
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    admins: defaultAdmins(),
+  };
+};
+
+export function toAdminPublic(admin: AdminUser): AdminPublic {
+  return {
+    id: admin.id,
+    name: admin.name,
+    email: admin.email,
+  };
+}
+
+export async function findAdminByEmail(email: string): Promise<AdminUser | null> {
+  const store = await ensureStore();
+  const normalized = email.trim().toLowerCase();
+  return store.admins.find((admin) => admin.email === normalized) ?? null;
+}
+
+export async function authenticateAdmin(
+  email: string,
+  password: string,
+): Promise<AdminUser | null> {
+  const admin = await findAdminByEmail(email);
+  if (!admin) return null;
+  if (!verifyPassword(password, admin.passwordHash)) return null;
+  return admin;
+}
+
+export async function getAdminById(id: string): Promise<AdminUser | null> {
+  const store = await ensureStore();
+  return store.admins.find((admin) => admin.id === id) ?? null;
+}
+
+async function writeStore(data: StoreData): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.writeFile(STORE_PATH, JSON.stringify(data, null, 2), "utf8");
+}
+
+async function ensureStore(): Promise<StoreData> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  try {
+    const raw = await fs.readFile(STORE_PATH, "utf8");
+    const normalized = normalizeStore(JSON.parse(raw) as Record<string, unknown>);
+    await writeStore(normalized);
+    return normalized;
+  } catch {
+    const seeded = seedData();
+    await writeStore(seeded);
+    return seeded;
+  }
+}
+
+export async function getCompany(): Promise<CompanySettings> {
+  return (await ensureStore()).company;
+}
+
+export async function updateCompany(input: CompanyInput): Promise<CompanySettings> {
+  const store = await ensureStore();
+  const name = input.name.trim();
+  if (!name) throw new Error("Company name is required");
+  store.company = {
+    name,
+    logoUrl: input.logoUrl?.trim() ?? store.company.logoUrl,
+    slogan: input.slogan.trim(),
+  };
+  await writeStore(store);
+  return store.company;
+}
+
+export async function listDepartments(): Promise<Department[]> {
+  const store = await ensureStore();
+  return store.departments.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function createDepartment(name: string): Promise<Department> {
+  const store = await ensureStore();
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Department name is required");
+  if (store.departments.some((d) => d.name.toLowerCase() === trimmed.toLowerCase())) {
+    throw new Error("Department already exists");
+  }
+  const department: Department = {
+    id: randomUUID(),
+    name: trimmed,
+    createdAt: new Date().toISOString(),
+  };
+  store.departments.push(department);
+  await writeStore(store);
+  return department;
+}
+
+export async function updateDepartment(id: string, name: string): Promise<Department> {
+  const store = await ensureStore();
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Department name is required");
+  const index = store.departments.findIndex((d) => d.id === id);
+  if (index === -1) throw new Error("Department not found");
+  if (
+    store.departments.some(
+      (d) => d.id !== id && d.name.toLowerCase() === trimmed.toLowerCase(),
+    )
+  ) {
+    throw new Error("Department already exists");
+  }
+  store.departments[index] = { ...store.departments[index], name: trimmed };
+  await writeStore(store);
+  return store.departments[index];
+}
+
+export async function deleteDepartment(id: string): Promise<void> {
+  const store = await ensureStore();
+  if (store.employees.some((e) => e.departmentId === id)) {
+    throw new Error("Cannot delete a department that still has employees");
+  }
+  store.departments = store.departments.filter((d) => d.id !== id);
+  await writeStore(store);
+}
+
+export async function listEmployees(): Promise<Employee[]> {
+  const store = await ensureStore();
+  return store.employees.sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+  );
+}
+
+export async function getEmployee(id: string): Promise<Employee | null> {
+  const store = await ensureStore();
+  return store.employees.find((e) => e.id === id) ?? null;
+}
+
+export async function getEmployeeBySlug(slug: string): Promise<Employee | null> {
+  const store = await ensureStore();
+  const normalized = slug.trim().toLowerCase();
+  return store.employees.find((e) => e.slug.toLowerCase() === normalized) ?? null;
+}
+
+function isValidEmail(value: string): boolean {
+  // Practical email check (not full RFC). Enough for admin form UX.
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function validateEmployeeInput(input: EmployeeInput, store: StoreData) {
+  if (!input.name.trim()) throw new Error("Name is required");
+  if (!input.email.trim()) throw new Error("Email is required");
+  if (!isValidEmail(input.email.trim())) throw new Error("Email is invalid");
+  if (!input.position.trim()) throw new Error("Position is required");
+  if (!input.departmentId) throw new Error("Department is required");
+  if (!store.departments.some((d) => d.id === input.departmentId)) {
+    throw new Error("Invalid department");
+  }
+}
+
+function ensureLanguagesInStore(store: StoreData, slugs: string[]) {
+  const now = new Date().toISOString();
+  for (const slug of slugs) {
+    if (store.languages.some((lang) => lang.slug === slug)) continue;
+    store.languages.push({
+      id: randomUUID(),
+      name: titleCaseLanguage(slug.replace(/-/g, " ")),
+      slug,
+      createdAt: now,
+    });
+  }
+  store.languages.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function buildEmployeeFields(input: EmployeeInput, store: StoreData, current?: Employee) {
+  const slug = uniqueSlug(
+    current?.slug || input.name,
+    store.employees.map((e) => `${e.id}::${e.slug}`),
+    current?.id,
+  );
+  const spokenLanguages = normalizeSpokenLanguages(input.spokenLanguages);
+  ensureLanguagesInStore(store, spokenLanguages);
+
+  return {
+    name: input.name.trim(),
+    bio: input.bio.trim(),
+    position: input.position.trim(),
+    departmentId: input.departmentId,
+    email: input.email.trim(),
+    photoUrl: input.photoUrl?.trim() ?? current?.photoUrl ?? "",
+    phone: input.phone.trim(),
+    telegram: input.telegram.trim(),
+    facebook: input.facebook.trim(),
+    tiktok: input.tiktok.trim(),
+    linkedin: input.linkedin.trim(),
+    spokenLanguages,
+    slug,
+  };
+}
+
+export async function listLanguages(): Promise<Language[]> {
+  const store = await ensureStore();
+  return [...store.languages].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function createLanguage(name: string): Promise<Language> {
+  const store = await ensureStore();
+  const label = titleCaseLanguage(name);
+  const slug = slugifyLanguage(label);
+  if (!label || !slug) throw new Error("Language name is required");
+  const existing = store.languages.find((lang) => lang.slug === slug);
+  if (existing) return existing;
+  const language: Language = {
+    id: randomUUID(),
+    name: label,
+    slug,
+    createdAt: new Date().toISOString(),
+  };
+  store.languages.push(language);
+  store.languages.sort((a, b) => a.name.localeCompare(b.name));
+  await writeStore(store);
+  return language;
+}
+
+export async function createEmployee(input: EmployeeInput): Promise<Employee> {
+  const store = await ensureStore();
+  validateEmployeeInput(input, store);
+  const now = new Date().toISOString();
+  const employee: Employee = {
+    id: randomUUID(),
+    ...buildEmployeeFields(input, store),
+    createdAt: now,
+    updatedAt: now,
+  };
+  store.employees.push(employee);
+  await writeStore(store);
+  return employee;
+}
+
+export async function updateEmployee(id: string, input: EmployeeInput): Promise<Employee> {
+  const store = await ensureStore();
+  validateEmployeeInput(input, store);
+  const index = store.employees.findIndex((e) => e.id === id);
+  if (index === -1) throw new Error("Employee not found");
+  const updated: Employee = {
+    ...store.employees[index],
+    ...buildEmployeeFields(input, store, store.employees[index]),
+    updatedAt: new Date().toISOString(),
+  };
+  store.employees[index] = updated;
+  await writeStore(store);
+  return updated;
+}
+
+export async function deleteEmployee(id: string): Promise<void> {
+  const store = await ensureStore();
+  store.employees = store.employees.filter((e) => e.id !== id);
+  await writeStore(store);
+}
+
+export function getUploadDir(): string {
+  return path.join(ROOT, "public", "uploads");
+}
+
+export function getPublicDir(): string {
+  return path.join(ROOT, "public");
+}

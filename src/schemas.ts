@@ -1,0 +1,215 @@
+export const errorSchema = {
+  type: "object",
+  required: ["error"],
+  properties: {
+    error: { type: "string", examples: ["Employee not found"] },
+  },
+} as const;
+
+export const okSchema = {
+  type: "object",
+  required: ["ok"],
+  properties: {
+    ok: { type: "boolean", examples: [true] },
+  },
+} as const;
+
+export const spokenLanguageSchema = {
+  type: "string",
+  minLength: 1,
+  maxLength: 40,
+  examples: ["khmer", "english", "spanish"],
+} as const;
+
+export const languageSchema = {
+  type: "object",
+  required: ["id", "name", "slug", "createdAt"],
+  properties: {
+    id: { type: "string", format: "uuid" },
+    name: { type: "string", examples: ["Spanish"] },
+    slug: { type: "string", examples: ["spanish"] },
+    createdAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+export const languageInputSchema = {
+  type: "object",
+  required: ["name"],
+  properties: {
+    name: { type: "string", minLength: 1, maxLength: 40, examples: ["Spanish"] },
+  },
+} as const;
+
+export const companySchema = {
+  type: "object",
+  required: ["name", "logoUrl", "slogan"],
+  properties: {
+    name: { type: "string", examples: ["SANDAI"] },
+    logoUrl: { type: "string", examples: ["/sandai-logo.png"] },
+    slogan: {
+      type: "string",
+      examples: ["SMART STRATEGY STRONGER TOMORROW"],
+    },
+  },
+} as const;
+
+export const companyInputSchema = {
+  type: "object",
+  required: ["name", "slogan"],
+  properties: {
+    name: { type: "string", examples: ["SANDAI"] },
+    slogan: {
+      type: "string",
+      examples: ["SMART STRATEGY STRONGER TOMORROW"],
+    },
+    logoUrl: { type: "string", examples: ["/sandai-logo.png"] },
+  },
+} as const;
+
+export const departmentSchema = {
+  type: "object",
+  required: ["id", "name", "createdAt"],
+  properties: {
+    id: { type: "string", format: "uuid" },
+    name: { type: "string", examples: ["Marketing"] },
+    createdAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+export const departmentInputSchema = {
+  type: "object",
+  required: ["name"],
+  properties: {
+    name: { type: "string", examples: ["Marketing"] },
+  },
+} as const;
+
+export const employeeSchema = {
+  type: "object",
+  required: [
+    "id",
+    "name",
+    "bio",
+    "position",
+    "departmentId",
+    "email",
+    "photoUrl",
+    "phone",
+    "telegram",
+    "facebook",
+    "tiktok",
+    "linkedin",
+    "spokenLanguages",
+    "slug",
+    "createdAt",
+    "updatedAt",
+  ],
+  properties: {
+    id: { type: "string", format: "uuid" },
+    name: { type: "string", examples: ["Bobby Tandy"] },
+    bio: {
+      type: "string",
+      examples: ["Hello! Welcome to my digital namecard."],
+    },
+    position: { type: "string", examples: ["Project manager"] },
+    departmentId: { type: "string", format: "uuid" },
+    email: { type: "string", format: "email", examples: ["bobby.tandy@sandai.com"] },
+    photoUrl: { type: "string", examples: ["/uploads/photo.png"] },
+    phone: { type: "string", examples: ["096 7777 256"] },
+    telegram: { type: "string", examples: ["t.me/bobby.tandy"] },
+    facebook: { type: "string", examples: ["www.facebook.com/bobby.tandy"] },
+    tiktok: { type: "string", examples: ["www.tiktok.com/@bobby_tandy"] },
+    linkedin: { type: "string", examples: ["www.linkedin.com/in/bobbytandy"] },
+    spokenLanguages: {
+      type: "array",
+      items: spokenLanguageSchema,
+      examples: [["khmer", "english", "chinese"]],
+    },
+    slug: { type: "string", examples: ["bobby-tandy"] },
+    createdAt: { type: "string", format: "date-time" },
+    updatedAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+export const employeeInputSchema = {
+  type: "object",
+  required: [
+    "name",
+    "bio",
+    "position",
+    "departmentId",
+    "email",
+    "phone",
+    "telegram",
+    "facebook",
+    "tiktok",
+    "linkedin",
+    "spokenLanguages",
+  ],
+  properties: {
+    name: { type: "string", minLength: 1, examples: ["Bobby Tandy"] },
+    bio: { type: "string", examples: ["Hello! Welcome to my digital namecard."] },
+    position: { type: "string", minLength: 1, examples: ["Project manager"] },
+    // Keep as plain strings so store validation can return clear messages
+    // (e.g. "Email is required") instead of Fastify's generic "Bad Request".
+    departmentId: { type: "string", minLength: 1 },
+    email: { type: "string", examples: ["bobby.tandy@sandai.com"] },
+    photoUrl: { type: "string" },
+    phone: { type: "string" },
+    telegram: { type: "string" },
+    facebook: { type: "string" },
+    tiktok: { type: "string" },
+    linkedin: { type: "string" },
+    spokenLanguages: {
+      type: "array",
+      items: spokenLanguageSchema,
+    },
+  },
+} as const;
+
+export const cardPayloadSchema = {
+  type: "object",
+  required: ["employee", "company", "departmentName"],
+  properties: {
+    employee: employeeSchema,
+    company: companySchema,
+    departmentName: { type: "string", examples: ["Marketing"] },
+  },
+} as const;
+
+export const uploadResultSchema = {
+  type: "object",
+  required: ["url"],
+  properties: {
+    url: { type: "string", examples: ["/uploads/abc.png"] },
+  },
+} as const;
+
+export const healthSchema = {
+  type: "object",
+  required: ["ok", "service"],
+  properties: {
+    ok: { type: "boolean", examples: [true] },
+    service: { type: "string", examples: ["contact-backend"] },
+  },
+} as const;
+
+export const idParam = {
+  type: "object",
+  required: ["id"],
+  properties: {
+    id: { type: "string", format: "uuid", description: "Resource UUID" },
+  },
+} as const;
+
+export const slugParam = {
+  type: "object",
+  required: ["slug"],
+  properties: {
+    slug: {
+      type: "string",
+      examples: ["bobby-tandy"],
+      description: "Public namecard slug",
+    },
+  },
+} as const;

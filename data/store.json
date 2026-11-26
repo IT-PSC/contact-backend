@@ -1,0 +1,139 @@
+{
+  "company": {
+    "name": "SANDAI",
+    "logoUrl": "/sandai-logo.png",
+    "slogan": "SMART STRATEGY STRONGER TOMORROW"
+  },
+  "departments": [
+    {
+      "id": "48393f6e-9286-47ad-be56-94900e16e736",
+      "name": "Executive",
+      "createdAt": "2026-11-25T01:33:38.689Z"
+    },
+    {
+      "id": "f4dd8261-66dd-4916-b82b-3a2e27dc709c",
+      "name": "Engineering",
+      "createdAt": "2026-11-25T01:33:38.689Z"
+    },
+    {
+      "id": "55d29759-ccb2-4e11-9fa4-c35be10f1ccf",
+      "name": "Marketing",
+      "createdAt": "2026-11-25T01:33:38.689Z"
+    },
+    {
+      "id": "c44b9665-15e9-47bd-8d51-b60dcab45c5d",
+      "name": "People & Culture",
+      "createdAt": "2026-11-25T01:33:38.689Z"
+    }
+  ],
+  "languages": [
+    {
+      "id": "4cdead26-bef4-4740-a685-e792b20dc8a9",
+      "name": "A",
+      "slug": "a",
+      "createdAt": "2026-11-26T03:52:07.005Z"
+    },
+    {
+      "id": "d4b8c472-3abc-41de-81f8-7666c42766a7",
+      "name": "Chinese",
+      "slug": "chinese",
+      "createdAt": "2026-11-26T03:49:18.281Z"
+    },
+    {
+      "id": "08cef446-570e-476e-bae6-c5a09dfaad8d",
+      "name": "English",
+      "slug": "english",
+      "createdAt": "2026-11-26T03:49:18.281Z"
+    },
+    {
+      "id": "dd171c64-3087-4bdd-9ee3-2dd8fe08b37e",
+      "name": "French",
+      "slug": "french",
+      "createdAt": "2026-11-26T03:49:18.281Z"
+    },
+    {
+      "id": "f34a8a73-21cf-4dfa-b7a9-296ae10db52b",
+      "name": "Japanese",
+      "slug": "japanese",
+      "createdAt": "2026-11-26T03:49:18.281Z"
+    },
+    {
+      "id": "068106f5-ff03-4740-ac23-e93b164b1a4c",
+      "name": "Khmer",
+      "slug": "khmer",
+      "createdAt": "2026-11-26T03:49:18.281Z"
+    },
+    {
+      "id": "1cd58dd1-e2a3-49fc-ab18-ac6a07018ec9",
+      "name": "Korean",
+      "slug": "korean",
+      "createdAt": "2026-11-26T03:49:18.281Z"
+    },
+    {
+      "id": "6cb53c15-5fd2-4137-bc23-4af7a1be8675",
+      "name": "Thai",
+      "slug": "thai",
+      "createdAt": "2026-11-26T03:49:18.281Z"
+    },
+    {
+      "id": "666d4ea6-8ae1-4de6-bbc4-225a88325821",
+      "name": "Vietnamese",
+      "slug": "vietnamese",
+      "createdAt": "2026-11-26T03:49:18.281Z"
+    }
+  ],
+  "employees": [
+    {
+      "id": "f9c77ca9-85fe-460c-8bcc-c51f8e889668",
+      "name": "Bobby Tandy",
+      "bio": "Hello! Welcome to my digital namecard. Feel free to reach out anytime.",
+      "position": "Project manager",
+      "departmentId": "55d29759-ccb2-4e11-9fa4-c35be10f1ccf",
+      "email": "bobby.tandy@sandai.com",
+      "photoUrl": "/uploads/13a25b79-33a6-4c68-a868-59a607c3aba6.jpg",
+      "phone": "096 7777 256",
+      "telegram": "t.me/bobby.tandy",
+      "facebook": "www.facebook.com/bobby.tandy",
+      "tiktok": "www.tiktok.com/@bobby_tandy",
+      "linkedin": "www.linkedin.com/in/bobbytandy",
+      "spokenLanguages": [
+        "khmer",
+        "english",
+        "chinese"
+      ],
+      "slug": "bobby-tandy",
+      "createdAt": "2026-11-25T01:33:38.689Z",
+      "updatedAt": "2026-11-26T03:49:40.615Z"
+    },
+    {
+      "id": "e30262aa-e47e-4236-a723-498b75d57f12",
+      "name": "Ava Chen",
+      "bio": "Building the next chapter with people and process.",
+      "position": "Chief Operating Officer",
+      "departmentId": "48393f6e-9286-47ad-be56-94900e16e736",
+      "email": "ava.chen@sandai.com",
+      "photoUrl": "",
+      "phone": "+1 415 555 0142",
+      "telegram": "",
+      "facebook": "",
+      "tiktok": "",
+      "linkedin": "www.linkedin.com/in/avachen",
+      "spokenLanguages": [
+        "english",
+        "chinese"
+      ],
+      "slug": "ava-chen",
+      "createdAt": "2026-11-25T01:33:38.689Z",
+      "updatedAt": "2026-11-25T01:33:38.689Z"
+    }
+  ],
+  "admins": [
+    {
+      "id": "36a4476f-39a3-4cf1-b802-8c12331b93e5",
+      "name": "SANDAI Admin",
+      "email": "admin@sandai.com",
+      "passwordHash": "scrypt$27782ac900ef663880c58bbf9ef97f91$1294e1f1965d3b20b9c0bbf973bc9a2f85aa8dc3b1aa2787336edd6ed50aa0d432aef3ac1f5f8b9eadab4f18c77a76ca6137d7dac428bae9701f9f7be8a06073",
+      "createdAt": "2026-11-25T04:56:11.507Z"
+    }
+  ]
+}
