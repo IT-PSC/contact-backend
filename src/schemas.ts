@@ -84,6 +84,32 @@ export const departmentInputSchema = {
   },
 } as const;
 
+export const contactTypeSchema = {
+  type: "string",
+  enum: [
+    "phone",
+    "telegram",
+    "facebook",
+    "tiktok",
+    "linkedin",
+    "whatsapp",
+    "instagram",
+    "website",
+    "custom",
+  ],
+} as const;
+
+export const contactLinkSchema = {
+  type: "object",
+  required: ["id", "type", "value", "label"],
+  properties: {
+    id: { type: "string" },
+    type: contactTypeSchema,
+    value: { type: "string" },
+    label: { type: "string" },
+  },
+} as const;
+
 export const employeeSchema = {
   type: "object",
   required: [
@@ -99,6 +125,7 @@ export const employeeSchema = {
     "facebook",
     "tiktok",
     "linkedin",
+    "contacts",
     "spokenLanguages",
     "slug",
     "createdAt",
@@ -120,6 +147,10 @@ export const employeeSchema = {
     facebook: { type: "string", examples: ["www.facebook.com/bobby.tandy"] },
     tiktok: { type: "string", examples: ["www.tiktok.com/@bobby_tandy"] },
     linkedin: { type: "string", examples: ["www.linkedin.com/in/bobbytandy"] },
+    contacts: {
+      type: "array",
+      items: contactLinkSchema,
+    },
     spokenLanguages: {
       type: "array",
       items: spokenLanguageSchema,
@@ -133,19 +164,7 @@ export const employeeSchema = {
 
 export const employeeInputSchema = {
   type: "object",
-  required: [
-    "name",
-    "bio",
-    "position",
-    "departmentId",
-    "email",
-    "phone",
-    "telegram",
-    "facebook",
-    "tiktok",
-    "linkedin",
-    "spokenLanguages",
-  ],
+  required: ["name", "bio", "position", "departmentId", "email", "spokenLanguages"],
   properties: {
     name: { type: "string", minLength: 1, examples: ["Bobby Tandy"] },
     bio: { type: "string", examples: ["Hello! Welcome to my digital namecard."] },
@@ -160,6 +179,19 @@ export const employeeInputSchema = {
     facebook: { type: "string" },
     tiktok: { type: "string" },
     linkedin: { type: "string" },
+    contacts: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["type", "value"],
+        properties: {
+          id: { type: "string" },
+          type: contactTypeSchema,
+          value: { type: "string" },
+          label: { type: "string" },
+        },
+      },
+    },
     spokenLanguages: {
       type: "array",
       items: spokenLanguageSchema,

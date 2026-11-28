@@ -2,6 +2,11 @@ import { randomUUID } from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import {
+  contactsFromLegacy,
+  legacyFromContacts,
+  resolveInputContacts,
+} from "./contacts.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import {
   DEFAULT_LANGUAGE_OPTIONS,
@@ -41,6 +46,21 @@ function normalizeEmployee(raw: Record<string, unknown>, fallbackDeptId = ""): E
   const now = new Date().toISOString();
   const bio = String(raw.bio ?? "").trim();
   const position = String(raw.position ?? "").trim();
+  const phone = String(raw.phone ?? "").trim();
+  const telegram = String(raw.telegram ?? "").trim();
+  const facebook = String(raw.facebook ?? "").trim();
+  const tiktok = String(raw.tiktok ?? "").trim();
+  const linkedin = String(raw.linkedin ?? "").trim();
+  const contacts =
+    resolveInputContacts({
+      contacts: raw.contacts as Employee["contacts"] | undefined,
+      phone,
+      telegram,
+      facebook,
+      tiktok,
+      linkedin,
+    }) || contactsFromLegacy({ phone, telegram, facebook, tiktok, linkedin });
+  const legacy = legacyFromContacts(contacts);
   return {
     id: String(raw.id ?? randomUUID()),
     name,
@@ -49,11 +69,12 @@ function normalizeEmployee(raw: Record<string, unknown>, fallbackDeptId = ""): E
     departmentId: String(raw.departmentId ?? fallbackDeptId),
     email: String(raw.email ?? "").trim(),
     photoUrl: String(raw.photoUrl ?? "").trim(),
-    phone: String(raw.phone ?? "").trim(),
-    telegram: String(raw.telegram ?? "").trim(),
-    facebook: String(raw.facebook ?? "").trim(),
-    tiktok: String(raw.tiktok ?? "").trim(),
-    linkedin: String(raw.linkedin ?? "").trim(),
+    phone: legacy.phone || phone,
+    telegram: legacy.telegram || telegram,
+    facebook: legacy.facebook || facebook,
+    tiktok: legacy.tiktok || tiktok,
+    linkedin: legacy.linkedin || linkedin,
+    contacts,
     spokenLanguages: normalizeSpokenLanguages(raw.spokenLanguages),
     slug: String(raw.slug ?? "").trim() || uniqueSlug(name || "employee", []),
     createdAt: String(raw.createdAt ?? now),
@@ -207,6 +228,13 @@ const seedData = (): StoreData => {
         facebook: "www.facebook.com/bobby.tandy",
         tiktok: "www.tiktok.com/@bobby_tandy",
         linkedin: "www.linkedin.com/in/bobbytandy",
+        contacts: contactsFromLegacy({
+          phone: "096 7777 256",
+          telegram: "t.me/bobby.tandy",
+          facebook: "www.facebook.com/bobby.tandy",
+          tiktok: "www.tiktok.com/@bobby_tandy",
+          linkedin: "www.linkedin.com/in/bobbytandy",
+        }),
         spokenLanguages: ["khmer", "english", "chinese"],
         slug: "bobby-tandy",
         createdAt: now,
@@ -244,6 +272,61 @@ export async function authenticateAdmin(
 export async function getAdminById(id: string): Promise<AdminUser | null> {
   const store = await ensureStore();
   return store.admins.find((admin) => admin.id === id) ?? null;
+}
+
+export async function updateAdminProfile(
+  id: string,
+  input: { name: string; email: string },
+): Promise<AdminUser> {
+  const store = await ensureStore();
+  const index = store.admins.findIndex((admin) => admin.id === id);
+  if (index === -1) throw new Error("Admin not found");
+
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  if (!name) throw new Error("Name is required");
+  if (!email) throw new Error("Email is required");
+  if (!isValidEmail(email)) throw new Error("Email is invalid");
+
+  const emailTaken = store.admins.some(
+    (admin) => admin.id !== id && admin.email === email,
+  );
+  if (emailTaken) throw new Error("Email is already in use");
+
+  store.admins[index] = {
+    ...store.admins[index],
+    name,
+    email,
+  };
+  await writeStore(store);
+  return store.admins[index];
+}
+
+export async function changeAdminPassword(
+  id: string,
+  input: { currentPassword: string; newPassword: string },
+): Promise<void> {
+  const store = await ensureStore();
+  const index = store.admins.findIndex((admin) => admin.id === id);
+  if (index === -1) throw new Error("Admin not found");
+
+  const currentPassword = String(input.currentPassword ?? "");
+  const newPassword = String(input.newPassword ?? "");
+  if (!currentPassword || !newPassword) {
+    throw new Error("Current password and new password are required");
+  }
+  if (newPassword.length < 8) {
+    throw new Error("New password must be at least 8 characters");
+  }
+  if (!verifyPassword(currentPassword, store.admins[index].passwordHash)) {
+    throw new Error("Current password is incorrect");
+  }
+
+  store.admins[index] = {
+    ...store.admins[index],
+    passwordHash: hashPassword(newPassword),
+  };
+  await writeStore(store);
 }
 
 async function writeStore(data: StoreData): Promise<void> {
@@ -388,6 +471,9 @@ function buildEmployeeFields(input: EmployeeInput, store: StoreData, current?: E
   const spokenLanguages = normalizeSpokenLanguages(input.spokenLanguages);
   ensureLanguagesInStore(store, spokenLanguages);
 
+  const contacts = resolveInputContacts(input);
+  const legacy = legacyFromContacts(contacts);
+
   return {
     name: input.name.trim(),
     bio: input.bio.trim(),
@@ -395,11 +481,12 @@ function buildEmployeeFields(input: EmployeeInput, store: StoreData, current?: E
     departmentId: input.departmentId,
     email: input.email.trim(),
     photoUrl: input.photoUrl?.trim() ?? current?.photoUrl ?? "",
-    phone: input.phone.trim(),
-    telegram: input.telegram.trim(),
-    facebook: input.facebook.trim(),
-    tiktok: input.tiktok.trim(),
-    linkedin: input.linkedin.trim(),
+    phone: legacy.phone,
+    telegram: legacy.telegram,
+    facebook: legacy.facebook,
+    tiktok: legacy.tiktok,
+    linkedin: legacy.linkedin,
+    contacts,
     spokenLanguages,
     slug,
   };

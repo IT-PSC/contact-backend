@@ -1,9 +1,11 @@
 import type { FastifyInstance } from "fastify";
-import { errorSchema } from "../schemas.js";
+import { errorSchema, okSchema } from "../schemas.js";
 import {
   authenticateAdmin,
+  changeAdminPassword,
   getAdminById,
   toAdminPublic,
+  updateAdminProfile,
 } from "../store.js";
 
 const adminPublicSchema = {
@@ -22,6 +24,24 @@ const loginBodySchema = {
   properties: {
     email: { type: "string", examples: ["admin@sandai.com"] },
     password: { type: "string", examples: ["Sandai@123"] },
+  },
+} as const;
+
+const profileBodySchema = {
+  type: "object",
+  required: ["name", "email"],
+  properties: {
+    name: { type: "string", minLength: 1, examples: ["SANDAI Admin"] },
+    email: { type: "string", examples: ["admin@sandai.com"] },
+  },
+} as const;
+
+const passwordBodySchema = {
+  type: "object",
+  required: ["currentPassword", "newPassword"],
+  properties: {
+    currentPassword: { type: "string" },
+    newPassword: { type: "string", minLength: 8 },
   },
 } as const;
 
@@ -99,6 +119,82 @@ export async function authRoutes(app: FastifyInstance) {
         return reply.status(401).send({ error: "Unauthorized. Please log in." });
       }
       return { admin: toAdminPublic(admin) };
+    },
+  );
+
+  app.put<{ Body: { name?: string; email?: string } }>(
+    "/api/auth/me",
+    {
+      preHandler: [app.authenticate],
+      schema: {
+        tags: ["Auth"],
+        summary: "Update current admin profile",
+        security: [{ bearerAuth: [] }],
+        body: profileBodySchema,
+        response: {
+          200: {
+            type: "object",
+            required: ["admin", "token"],
+            properties: {
+              admin: adminPublicSchema,
+              token: { type: "string" },
+            },
+          },
+          400: errorSchema,
+          401: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const admin = await updateAdminProfile(request.user.sub, {
+          name: String(request.body?.name ?? ""),
+          email: String(request.body?.email ?? ""),
+        });
+        const token = await reply.jwtSign({
+          sub: admin.id,
+          email: admin.email,
+          name: admin.name,
+        });
+        return { admin: toAdminPublic(admin), token };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Update failed";
+        const status =
+          message === "Admin not found" ? 401 : message.includes("already") ? 400 : 400;
+        return reply.status(status).send({ error: message });
+      }
+    },
+  );
+
+  app.put<{ Body: { currentPassword?: string; newPassword?: string } }>(
+    "/api/auth/password",
+    {
+      preHandler: [app.authenticate],
+      schema: {
+        tags: ["Auth"],
+        summary: "Change current admin password",
+        security: [{ bearerAuth: [] }],
+        body: passwordBodySchema,
+        response: {
+          200: okSchema,
+          400: errorSchema,
+          401: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        await changeAdminPassword(request.user.sub, {
+          currentPassword: String(request.body?.currentPassword ?? ""),
+          newPassword: String(request.body?.newPassword ?? ""),
+        });
+        return { ok: true };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Password change failed";
+        const status =
+          message === "Admin not found" || message.includes("incorrect") ? 401 : 400;
+        return reply.status(status).send({ error: message });
+      }
     },
   );
 }

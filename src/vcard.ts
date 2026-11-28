@@ -1,3 +1,4 @@
+import { resolveEmployeeContacts } from "./contacts.js";
 import { spokenLanguageLabel } from "./languages.js";
 import type { CompanySettings, Employee } from "./types.js";
 
@@ -14,6 +15,7 @@ function ensureUrl(value: string): string {
   if (!trimmed) return "";
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   if (trimmed.startsWith("t.me/")) return `https://${trimmed}`;
+  if (trimmed.startsWith("wa.me/")) return `https://${trimmed}`;
   return `https://${trimmed}`;
 }
 
@@ -34,19 +36,18 @@ export function buildVCard(employee: Employee, company: CompanySettings): string
     `EMAIL;TYPE=INTERNET:${escapeVCard(employee.email)}`,
   ];
 
-  if (employee.phone) {
-    lines.push(`TEL;TYPE=CELL:${escapeVCard(employee.phone)}`);
+  const contacts = resolveEmployeeContacts(employee);
+  for (const contact of contacts) {
+    if (contact.type === "phone" || contact.type === "whatsapp") {
+      lines.push(`TEL;TYPE=CELL:${escapeVCard(contact.value)}`);
+      continue;
+    }
+    const url = ensureUrl(contact.value);
+    if (url) lines.push(`URL:${escapeVCard(url)}`);
   }
+
   if (noteParts.length > 0) {
     lines.push(`NOTE:${escapeVCard(noteParts.join(" | "))}`);
-  }
-
-  const urls = [employee.telegram, employee.facebook, employee.tiktok, employee.linkedin]
-    .map(ensureUrl)
-    .filter(Boolean);
-
-  for (const url of urls) {
-    lines.push(`URL:${escapeVCard(url)}`);
   }
 
   lines.push("END:VCARD");

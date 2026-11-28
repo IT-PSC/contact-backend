@@ -96,6 +96,44 @@
       "facebook": "www.facebook.com/bobby.tandy",
       "tiktok": "www.tiktok.com/@bobby_tandy",
       "linkedin": "www.linkedin.com/in/bobbytandy",
+      "contacts": [
+        {
+          "id": "59fc0fd0-aa6f-42fc-a962-3d653e7bb953",
+          "type": "phone",
+          "value": "096 7777 256",
+          "label": ""
+        },
+        {
+          "id": "2df932a7-6fd4-4594-8d00-f79b6af26e5e",
+          "type": "telegram",
+          "value": "t.me/bobby.tandy",
+          "label": ""
+        },
+        {
+          "id": "70fb806b-e63d-40e9-a94e-eae5ad3e596d",
+          "type": "facebook",
+          "value": "www.facebook.com/bobby.tandy",
+          "label": ""
+        },
+        {
+          "id": "bce86dda-7fa6-4657-9e98-4e033650d068",
+          "type": "tiktok",
+          "value": "www.tiktok.com/@bobby_tandy",
+          "label": ""
+        },
+        {
+          "id": "1acda71c-d976-4f77-9140-79ea504c3b8d",
+          "type": "linkedin",
+          "value": "www.linkedin.com/in/bobbytandy",
+          "label": ""
+        },
+        {
+          "id": "f455d814-bee4-47a8-971b-0773381c4ce7",
+          "type": "phone",
+          "value": "012345678",
+          "label": ""
+        }
+      ],
       "spokenLanguages": [
         "khmer",
         "english",
@@ -103,7 +141,7 @@
       ],
       "slug": "bobby-tandy",
       "createdAt": "2026-11-25T01:33:38.689Z",
-      "updatedAt": "2026-11-26T03:49:40.615Z"
+      "updatedAt": "2026-11-27T08:18:31.716Z"
     },
     {
       "id": "e30262aa-e47e-4236-a723-498b75d57f12",
@@ -118,6 +156,20 @@
       "facebook": "",
       "tiktok": "",
       "linkedin": "www.linkedin.com/in/avachen",
+      "contacts": [
+        {
+          "id": "78d1940f-08aa-4d86-a09e-3250c46bfa67",
+          "type": "phone",
+          "value": "+1 415 555 0142",
+          "label": ""
+        },
+        {
+          "id": "734108cf-1726-4efa-bee2-a844db177006",
+          "type": "linkedin",
+          "value": "www.linkedin.com/in/avachen",
+          "label": ""
+        }
+      ],
       "spokenLanguages": [
         "english",
         "chinese"

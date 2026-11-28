@@ -20,6 +20,25 @@ export type Language = {
   createdAt: string;
 };
 
+export type ContactType =
+  | "phone"
+  | "telegram"
+  | "facebook"
+  | "tiktok"
+  | "linkedin"
+  | "whatsapp"
+  | "instagram"
+  | "website"
+  | "custom";
+
+export type ContactLink = {
+  id: string;
+  type: ContactType;
+  value: string;
+  /** Used when type is "custom". */
+  label: string;
+};
+
 export type Employee = {
   id: string;
   name: string;
@@ -28,11 +47,17 @@ export type Employee = {
   departmentId: string;
   email: string;
   photoUrl: string;
+  /** @deprecated Prefer contacts[]; kept in sync for older clients. */
   phone: string;
+  /** @deprecated Prefer contacts[] */
   telegram: string;
+  /** @deprecated Prefer contacts[] */
   facebook: string;
+  /** @deprecated Prefer contacts[] */
   tiktok: string;
+  /** @deprecated Prefer contacts[] */
   linkedin: string;
+  contacts: ContactLink[];
   spokenLanguages: SpokenLanguage[];
   slug: string;
   createdAt: string;
@@ -68,11 +93,12 @@ export type EmployeeInput = {
   departmentId: string;
   email: string;
   photoUrl?: string;
-  phone: string;
-  telegram: string;
-  facebook: string;
-  tiktok: string;
-  linkedin: string;
+  phone?: string;
+  telegram?: string;
+  facebook?: string;
+  tiktok?: string;
+  linkedin?: string;
+  contacts?: ContactLink[];
   spokenLanguages: SpokenLanguage[];
 };
 
