@@ -8,21 +8,45 @@
     {
       "id": "48393f6e-9286-47ad-be56-94900e16e736",
       "name": "Executive",
+      "languages": [
+        "english"
+      ],
+      "localeNames": {
+        "english": "Executive"
+      },
       "createdAt": "2026-11-25T01:33:38.689Z"
     },
     {
       "id": "f4dd8261-66dd-4916-b82b-3a2e27dc709c",
       "name": "Engineering",
+      "languages": [
+        "english"
+      ],
+      "localeNames": {
+        "english": "Engineering"
+      },
       "createdAt": "2026-11-25T01:33:38.689Z"
     },
     {
       "id": "55d29759-ccb2-4e11-9fa4-c35be10f1ccf",
       "name": "Marketing",
+      "languages": [
+        "english"
+      ],
+      "localeNames": {
+        "english": "Marketing"
+      },
       "createdAt": "2026-11-25T01:33:38.689Z"
     },
     {
       "id": "c44b9665-15e9-47bd-8d51-b60dcab45c5d",
       "name": "People & Culture",
+      "languages": [
+        "english"
+      ],
+      "localeNames": {
+        "english": "People & Culture"
+      },
       "createdAt": "2026-11-25T01:33:38.689Z"
     }
   ],
@@ -88,6 +112,13 @@
       "name": "Bobby Tandy",
       "bio": "Hello! Welcome to my digital namecard. Feel free to reach out anytime.",
       "position": "Project manager",
+      "localeContent": {
+        "english": {
+          "name": "Bobby Tandy",
+          "bio": "Hello! Welcome to my digital namecard. Feel free to reach out anytime.",
+          "position": "Project manager"
+        }
+      },
       "departmentId": "55d29759-ccb2-4e11-9fa4-c35be10f1ccf",
       "email": "bobby.tandy@sandai.com",
       "photoUrl": "/uploads/13a25b79-33a6-4c68-a868-59a607c3aba6.jpg",
@@ -148,6 +179,13 @@
       "name": "Ava Chen",
       "bio": "Building the next chapter with people and process.",
       "position": "Chief Operating Officer",
+      "localeContent": {
+        "english": {
+          "name": "Ava Chen",
+          "bio": "Building the next chapter with people and process.",
+          "position": "Chief Operating Officer"
+        }
+      },
       "departmentId": "48393f6e-9286-47ad-be56-94900e16e736",
       "email": "ava.chen@sandai.com",
       "photoUrl": "",
@@ -184,6 +222,7 @@
       "id": "36a4476f-39a3-4cf1-b802-8c12331b93e5",
       "name": "SANDAI Admin",
       "email": "admin@sandai.com",
+      "photoUrl": "/uploads/88b21612-0b2f-4fdc-a8f5-9f38967e3f9f.jpg",
       "passwordHash": "scrypt$27782ac900ef663880c58bbf9ef97f91$1294e1f1965d3b20b9c0bbf973bc9a2f85aa8dc3b1aa2787336edd6ed50aa0d432aef3ac1f5f8b9eadab4f18c77a76ca6137d7dac428bae9701f9f7be8a06073",
       "createdAt": "2026-11-25T04:56:11.507Z"
     }

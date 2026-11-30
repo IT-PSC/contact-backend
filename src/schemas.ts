@@ -68,10 +68,26 @@ export const companyInputSchema = {
 
 export const departmentSchema = {
   type: "object",
-  required: ["id", "name", "createdAt"],
+  required: ["id", "name", "languages", "localeNames", "createdAt"],
   properties: {
     id: { type: "string", format: "uuid" },
     name: { type: "string", examples: ["Marketing"] },
+    languages: {
+      type: "array",
+      items: { type: "string" },
+      examples: [["english", "khmer", "chinese"]],
+    },
+    localeNames: {
+      type: "object",
+      additionalProperties: { type: "string" },
+      examples: [
+        {
+          english: "Marketing",
+          khmer: "ទីផ្សារ",
+          chinese: "市场部",
+        },
+      ],
+    },
     createdAt: { type: "string", format: "date-time" },
   },
 } as const;
@@ -81,6 +97,14 @@ export const departmentInputSchema = {
   required: ["name"],
   properties: {
     name: { type: "string", examples: ["Marketing"] },
+    languages: {
+      type: "array",
+      items: { type: "string" },
+    },
+    localeNames: {
+      type: "object",
+      additionalProperties: { type: "string" },
+    },
   },
 } as const;
 
@@ -117,6 +141,7 @@ export const employeeSchema = {
     "name",
     "bio",
     "position",
+    "localeContent",
     "departmentId",
     "email",
     "photoUrl",
@@ -139,6 +164,18 @@ export const employeeSchema = {
       examples: ["Hello! Welcome to my digital namecard."],
     },
     position: { type: "string", examples: ["Project manager"] },
+    localeContent: {
+      type: "object",
+      additionalProperties: {
+        type: "object",
+        required: ["name", "bio", "position"],
+        properties: {
+          name: { type: "string" },
+          bio: { type: "string" },
+          position: { type: "string" },
+        },
+      },
+    },
     departmentId: { type: "string", format: "uuid" },
     email: { type: "string", format: "email", examples: ["bobby.tandy@sandai.com"] },
     photoUrl: { type: "string", examples: ["/uploads/photo.png"] },
@@ -162,6 +199,18 @@ export const employeeSchema = {
   },
 } as const;
 
+const localeContentInputSchema = {
+  type: "object",
+  additionalProperties: {
+    type: "object",
+    properties: {
+      name: { type: "string" },
+      bio: { type: "string" },
+      position: { type: "string" },
+    },
+  },
+} as const;
+
 export const employeeInputSchema = {
   type: "object",
   required: ["name", "bio", "position", "departmentId", "email", "spokenLanguages"],
@@ -169,6 +218,7 @@ export const employeeInputSchema = {
     name: { type: "string", minLength: 1, examples: ["Bobby Tandy"] },
     bio: { type: "string", examples: ["Hello! Welcome to my digital namecard."] },
     position: { type: "string", minLength: 1, examples: ["Project manager"] },
+    localeContent: localeContentInputSchema,
     // Keep as plain strings so store validation can return clear messages
     // (e.g. "Email is required") instead of Fastify's generic "Bad Request".
     departmentId: { type: "string", minLength: 1 },
@@ -206,6 +256,10 @@ export const cardPayloadSchema = {
     employee: employeeSchema,
     company: companySchema,
     departmentName: { type: "string", examples: ["Marketing"] },
+    departmentLocaleNames: {
+      type: "object",
+      additionalProperties: { type: "string" },
+    },
   },
 } as const;
 

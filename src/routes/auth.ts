@@ -10,11 +10,12 @@ import {
 
 const adminPublicSchema = {
   type: "object",
-  required: ["id", "name", "email"],
+  required: ["id", "name", "email", "photoUrl"],
   properties: {
     id: { type: "string" },
     name: { type: "string" },
     email: { type: "string" },
+    photoUrl: { type: "string" },
   },
 } as const;
 
@@ -33,6 +34,7 @@ const profileBodySchema = {
   properties: {
     name: { type: "string", minLength: 1, examples: ["SANDAI Admin"] },
     email: { type: "string", examples: ["admin@sandai.com"] },
+    photoUrl: { type: "string", examples: ["/uploads/admin.png"] },
   },
 } as const;
 
@@ -122,7 +124,7 @@ export async function authRoutes(app: FastifyInstance) {
     },
   );
 
-  app.put<{ Body: { name?: string; email?: string } }>(
+  app.put<{ Body: { name?: string; email?: string; photoUrl?: string } }>(
     "/api/auth/me",
     {
       preHandler: [app.authenticate],
@@ -150,6 +152,10 @@ export async function authRoutes(app: FastifyInstance) {
         const admin = await updateAdminProfile(request.user.sub, {
           name: String(request.body?.name ?? ""),
           email: String(request.body?.email ?? ""),
+          photoUrl:
+            request.body?.photoUrl !== undefined
+              ? String(request.body.photoUrl)
+              : undefined,
         });
         const token = await reply.jwtSign({
           sub: admin.id,

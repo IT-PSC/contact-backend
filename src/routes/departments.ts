@@ -36,7 +36,13 @@ export async function departmentRoutes(app: FastifyInstance) {
     async () => listDepartments(),
   );
 
-  app.post<{ Body: { name?: string } }>(
+  app.post<{
+    Body: {
+      name?: string;
+      languages?: string[];
+      localeNames?: Record<string, string>;
+    };
+  }>(
     "/api/departments",
     {
       schema: {
@@ -53,7 +59,11 @@ export async function departmentRoutes(app: FastifyInstance) {
     },
     async (request, reply) => {
       try {
-        const department = await createDepartment(String(request.body?.name ?? ""));
+        const department = await createDepartment({
+          name: String(request.body?.name ?? ""),
+          languages: request.body?.languages,
+          localeNames: request.body?.localeNames,
+        });
         return reply.status(201).send(department);
       } catch (error) {
         return reply.status(400).send({
@@ -63,7 +73,14 @@ export async function departmentRoutes(app: FastifyInstance) {
     },
   );
 
-  app.put<{ Params: { id: string }; Body: { name?: string } }>(
+  app.put<{
+    Params: { id: string };
+    Body: {
+      name?: string;
+      languages?: string[];
+      localeNames?: Record<string, string>;
+    };
+  }>(
     "/api/departments/:id",
     {
       schema: {
@@ -81,10 +98,11 @@ export async function departmentRoutes(app: FastifyInstance) {
     },
     async (request, reply) => {
       try {
-        const department = await updateDepartment(
-          request.params.id,
-          String(request.body?.name ?? ""),
-        );
+        const department = await updateDepartment(request.params.id, {
+          name: String(request.body?.name ?? ""),
+          languages: request.body?.languages,
+          localeNames: request.body?.localeNames,
+        });
         return department;
       } catch (error) {
         return reply.status(400).send({

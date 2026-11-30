@@ -38,10 +38,11 @@ export async function publicCardRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: "Employee not found" });
       }
 
-      const departmentName =
-        departments.find((d) => d.id === employee.departmentId)?.name || "—";
+      const department = departments.find((d) => d.id === employee.departmentId);
+      const departmentName = department?.name || "—";
+      const departmentLocaleNames = department?.localeNames ?? {};
 
-      return { employee, company, departmentName };
+      return { employee, company, departmentName, departmentLocaleNames };
     },
   );
 

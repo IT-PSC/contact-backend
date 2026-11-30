@@ -14,6 +14,12 @@ import {
   slugifyLanguage,
   titleCaseLanguage,
 } from "./languages.js";
+import {
+  normalizeLocaleContent,
+  normalizeLocaleNames,
+  primaryDepartmentName,
+  primaryFromLocaleContent,
+} from "./locale-content.js";
 import { uniqueSlug } from "./slug.js";
 import type {
   AdminPublic,
@@ -46,6 +52,12 @@ function normalizeEmployee(raw: Record<string, unknown>, fallbackDeptId = ""): E
   const now = new Date().toISOString();
   const bio = String(raw.bio ?? "").trim();
   const position = String(raw.position ?? "").trim();
+  const localeContent = normalizeLocaleContent(raw.localeContent, {
+    name,
+    bio,
+    position,
+  });
+  const primary = primaryFromLocaleContent(localeContent);
   const phone = String(raw.phone ?? "").trim();
   const telegram = String(raw.telegram ?? "").trim();
   const facebook = String(raw.facebook ?? "").trim();
@@ -61,11 +73,13 @@ function normalizeEmployee(raw: Record<string, unknown>, fallbackDeptId = ""): E
       linkedin,
     }) || contactsFromLegacy({ phone, telegram, facebook, tiktok, linkedin });
   const legacy = legacyFromContacts(contacts);
+  const primaryName = primary.name || name;
   return {
     id: String(raw.id ?? randomUUID()),
-    name,
-    bio,
-    position,
+    name: primaryName,
+    bio: primary.bio || bio,
+    position: primary.position || position,
+    localeContent,
     departmentId: String(raw.departmentId ?? fallbackDeptId),
     email: String(raw.email ?? "").trim(),
     photoUrl: String(raw.photoUrl ?? "").trim(),
@@ -76,7 +90,7 @@ function normalizeEmployee(raw: Record<string, unknown>, fallbackDeptId = ""): E
     linkedin: legacy.linkedin || linkedin,
     contacts,
     spokenLanguages: normalizeSpokenLanguages(raw.spokenLanguages),
-    slug: String(raw.slug ?? "").trim() || uniqueSlug(name || "employee", []),
+    slug: String(raw.slug ?? "").trim() || uniqueSlug(primaryName || "employee", []),
     createdAt: String(raw.createdAt ?? now),
     updatedAt: String(raw.updatedAt ?? now),
   };
@@ -88,6 +102,7 @@ function normalizeAdmin(raw: Record<string, unknown>): AdminUser {
     id: String(raw.id ?? randomUUID()),
     name: String(raw.name ?? "Admin").trim() || "Admin",
     email: String(raw.email ?? "").trim().toLowerCase(),
+    photoUrl: String(raw.photoUrl ?? "").trim(),
     passwordHash: String(raw.passwordHash ?? ""),
     createdAt: String(raw.createdAt ?? now),
   };
@@ -99,6 +114,7 @@ function defaultAdmins(): AdminUser[] {
       id: randomUUID(),
       name: "SANDAI Admin",
       email: DEFAULT_ADMIN_EMAIL,
+      photoUrl: "",
       passwordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
       createdAt: new Date().toISOString(),
     },
@@ -151,10 +167,29 @@ function mergeLanguageCatalog(
   return Array.from(bySlug.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function normalizeDepartment(raw: Record<string, unknown>): Department {
+  const name = String(raw.name ?? "").trim();
+  const localeNames = normalizeLocaleNames(raw.localeNames, name);
+  const languages = normalizeSpokenLanguages(
+    Array.isArray(raw.languages) && raw.languages.length
+      ? raw.languages
+      : Object.keys(localeNames),
+  );
+  return {
+    id: String(raw.id ?? randomUUID()),
+    name: primaryDepartmentName(localeNames, name) || name || "Department",
+    languages,
+    localeNames,
+    createdAt: String(raw.createdAt ?? new Date().toISOString()),
+  };
+}
+
 function normalizeStore(raw: Record<string, unknown>): StoreData {
   const companyRaw = (raw.company as Record<string, unknown> | undefined) ?? {};
   const departments = Array.isArray(raw.departments)
-    ? (raw.departments as Department[])
+    ? raw.departments.map((item) =>
+        normalizeDepartment(item as Record<string, unknown>),
+      )
     : [];
   const employeesRaw = Array.isArray(raw.employees) ? raw.employees : [];
   const employees = employeesRaw.map((item) =>
@@ -204,10 +239,50 @@ function normalizeStore(raw: Record<string, unknown>): StoreData {
 const seedData = (): StoreData => {
   const now = new Date().toISOString();
   const departments: Department[] = [
-    { id: randomUUID(), name: "Executive", createdAt: now },
-    { id: randomUUID(), name: "Engineering", createdAt: now },
-    { id: randomUUID(), name: "Marketing", createdAt: now },
-    { id: randomUUID(), name: "People & Culture", createdAt: now },
+    {
+      id: randomUUID(),
+      name: "Executive",
+      languages: ["english", "khmer", "chinese"],
+      localeNames: {
+        english: "Executive",
+        khmer: "ថ្នាក់ដឹកនាំ",
+        chinese: "高管",
+      },
+      createdAt: now,
+    },
+    {
+      id: randomUUID(),
+      name: "Engineering",
+      languages: ["english", "khmer", "chinese"],
+      localeNames: {
+        english: "Engineering",
+        khmer: "វិស្វកម្ម",
+        chinese: "工程部",
+      },
+      createdAt: now,
+    },
+    {
+      id: randomUUID(),
+      name: "Marketing",
+      languages: ["english", "khmer", "chinese"],
+      localeNames: {
+        english: "Marketing",
+        khmer: "ទីផ្សារ",
+        chinese: "市场部",
+      },
+      createdAt: now,
+    },
+    {
+      id: randomUUID(),
+      name: "People & Culture",
+      languages: ["english", "khmer", "chinese"],
+      localeNames: {
+        english: "People & Culture",
+        khmer: "ធនធានមនុស្ស និងវប្បធម៌",
+        chinese: "人事与文化",
+      },
+      createdAt: now,
+    },
   ];
 
   return {
@@ -220,6 +295,23 @@ const seedData = (): StoreData => {
         name: "Bobby Tandy",
         bio: "Hello! Welcome to my digital namecard. Feel free to reach out anytime.",
         position: "Project manager",
+        localeContent: {
+          english: {
+            name: "Bobby Tandy",
+            bio: "Hello! Welcome to my digital namecard. Feel free to reach out anytime.",
+            position: "Project manager",
+          },
+          khmer: {
+            name: "បូប៊ី តាន់ឌី",
+            bio: "សួស្តី! សូមស្វាគមន៍មកកាន់នាមប័ណ្ណឌីជីថលរបស់ខ្ញុំ។",
+            position: "អ្នកគ្រប់គ្រងគម្រោង",
+          },
+          chinese: {
+            name: "Bobby Tandy",
+            bio: "你好！欢迎查看我的数字名片。",
+            position: "项目经理",
+          },
+        },
         departmentId: departments[2].id,
         email: "bobby.tandy@sandai.com",
         photoUrl: "",
@@ -250,6 +342,7 @@ export function toAdminPublic(admin: AdminUser): AdminPublic {
     id: admin.id,
     name: admin.name,
     email: admin.email,
+    photoUrl: admin.photoUrl ?? "",
   };
 }
 
@@ -276,7 +369,7 @@ export async function getAdminById(id: string): Promise<AdminUser | null> {
 
 export async function updateAdminProfile(
   id: string,
-  input: { name: string; email: string },
+  input: { name: string; email: string; photoUrl?: string },
 ): Promise<AdminUser> {
   const store = await ensureStore();
   const index = store.admins.findIndex((admin) => admin.id === id);
@@ -297,6 +390,10 @@ export async function updateAdminProfile(
     ...store.admins[index],
     name,
     email,
+    photoUrl:
+      input.photoUrl !== undefined
+        ? String(input.photoUrl).trim()
+        : store.admins[index].photoUrl ?? "",
   };
   await writeStore(store);
   return store.admins[index];
@@ -370,16 +467,32 @@ export async function listDepartments(): Promise<Department[]> {
   return store.departments.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function createDepartment(name: string): Promise<Department> {
+export type DepartmentInput = {
+  name: string;
+  languages?: string[];
+  localeNames?: Record<string, string>;
+};
+
+export async function createDepartment(input: DepartmentInput): Promise<Department> {
   const store = await ensureStore();
-  const trimmed = name.trim();
+  const localeNames = normalizeLocaleNames(input.localeNames, input.name);
+  const languages = normalizeSpokenLanguages(
+    Array.isArray(input.languages) && input.languages.length
+      ? input.languages
+      : Object.keys(localeNames),
+  );
+  const trimmed = primaryDepartmentName(localeNames, input.name);
   if (!trimmed) throw new Error("Department name is required");
+  if (languages.length === 0) throw new Error("Select at least one language");
   if (store.departments.some((d) => d.name.toLowerCase() === trimmed.toLowerCase())) {
     throw new Error("Department already exists");
   }
+  ensureLanguagesInStore(store, languages);
   const department: Department = {
     id: randomUUID(),
     name: trimmed,
+    languages,
+    localeNames,
     createdAt: new Date().toISOString(),
   };
   store.departments.push(department);
@@ -387,10 +500,20 @@ export async function createDepartment(name: string): Promise<Department> {
   return department;
 }
 
-export async function updateDepartment(id: string, name: string): Promise<Department> {
+export async function updateDepartment(
+  id: string,
+  input: DepartmentInput,
+): Promise<Department> {
   const store = await ensureStore();
-  const trimmed = name.trim();
+  const localeNames = normalizeLocaleNames(input.localeNames, input.name);
+  const languages = normalizeSpokenLanguages(
+    Array.isArray(input.languages) && input.languages.length
+      ? input.languages
+      : Object.keys(localeNames),
+  );
+  const trimmed = primaryDepartmentName(localeNames, input.name);
   if (!trimmed) throw new Error("Department name is required");
+  if (languages.length === 0) throw new Error("Select at least one language");
   const index = store.departments.findIndex((d) => d.id === id);
   if (index === -1) throw new Error("Department not found");
   if (
@@ -400,7 +523,13 @@ export async function updateDepartment(id: string, name: string): Promise<Depart
   ) {
     throw new Error("Department already exists");
   }
-  store.departments[index] = { ...store.departments[index], name: trimmed };
+  ensureLanguagesInStore(store, languages);
+  store.departments[index] = {
+    ...store.departments[index],
+    name: trimmed,
+    languages,
+    localeNames,
+  };
   await writeStore(store);
   return store.departments[index];
 }
@@ -463,8 +592,23 @@ function ensureLanguagesInStore(store: StoreData, slugs: string[]) {
 }
 
 function buildEmployeeFields(input: EmployeeInput, store: StoreData, current?: Employee) {
+  const localeContent = normalizeLocaleContent(input.localeContent, {
+    name: input.name,
+    bio: input.bio,
+    position: input.position,
+  });
+  // Keep English entry in sync with submitted primary fields when provided.
+  if (input.name.trim() || input.bio.trim() || input.position.trim()) {
+    localeContent.english = {
+      name: input.name.trim() || localeContent.english?.name || "",
+      bio: input.bio.trim() || localeContent.english?.bio || "",
+      position: input.position.trim() || localeContent.english?.position || "",
+    };
+  }
+  const primary = primaryFromLocaleContent(localeContent);
+
   const slug = uniqueSlug(
-    current?.slug || input.name,
+    current?.slug || primary.name || input.name,
     store.employees.map((e) => `${e.id}::${e.slug}`),
     current?.id,
   );
@@ -475,9 +619,10 @@ function buildEmployeeFields(input: EmployeeInput, store: StoreData, current?: E
   const legacy = legacyFromContacts(contacts);
 
   return {
-    name: input.name.trim(),
-    bio: input.bio.trim(),
-    position: input.position.trim(),
+    name: primary.name,
+    bio: primary.bio,
+    position: primary.position,
+    localeContent,
     departmentId: input.departmentId,
     email: input.email.trim(),
     photoUrl: input.photoUrl?.trim() ?? current?.photoUrl ?? "",
