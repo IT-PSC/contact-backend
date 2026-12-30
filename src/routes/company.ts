@@ -15,7 +15,8 @@ export async function companyRoutes(app: FastifyInstance) {
       schema: {
         tags: ["Company"],
         summary: "Get company settings",
-        description: "Returns company name, logo URL, and slogan used on namecards.",
+        description:
+          "Returns company name, logo URL, slogan, and per-language namecard text.",
         security: [{ bearerAuth: [] }],
         response: {
           200: companySchema,
@@ -33,7 +34,8 @@ export async function companyRoutes(app: FastifyInstance) {
       schema: {
         tags: ["Company"],
         summary: "Update company settings",
-        description: "Update branding fields shown on every digital namecard.",
+        description:
+          "Update branding fields shown on every digital namecard, including localized name and slogan.",
         security: [{ bearerAuth: [] }],
         body: companyInputSchema,
         response: {

@@ -7,6 +7,7 @@ import {
 import {
   getCompany,
   getEmployeeBySlug,
+  listContactTypes,
   listDepartments,
 } from "../store.js";
 import { buildVCard } from "../vcard.js";
@@ -28,10 +29,11 @@ export async function publicCardRoutes(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const [employee, company, departments] = await Promise.all([
+      const [employee, company, departments, contactTypes] = await Promise.all([
         getEmployeeBySlug(request.params.slug),
         getCompany(),
         listDepartments(),
+        listContactTypes(),
       ]);
 
       if (!employee) {
@@ -42,7 +44,13 @@ export async function publicCardRoutes(app: FastifyInstance) {
       const departmentName = department?.name || "—";
       const departmentLocaleNames = department?.localeNames ?? {};
 
-      return { employee, company, departmentName, departmentLocaleNames };
+      return {
+        employee,
+        company,
+        departmentName,
+        departmentLocaleNames,
+        contactTypes,
+      };
     },
   );
 

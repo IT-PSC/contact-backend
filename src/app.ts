@@ -10,6 +10,7 @@ import { authRoutes } from "./routes/auth.js";
 import { companyRoutes } from "./routes/company.js";
 import { departmentRoutes } from "./routes/departments.js";
 import { employeeRoutes } from "./routes/employees.js";
+import { contactTypeRoutes } from "./routes/contact-types.js";
 import { languageRoutes } from "./routes/languages.js";
 import { publicCardRoutes } from "./routes/public-cards.js";
 import { uploadRoutes } from "./routes/upload.js";
@@ -91,6 +92,7 @@ export async function buildApp() {
   await app.register(companyRoutes);
   await app.register(departmentRoutes);
   await app.register(languageRoutes);
+  await app.register(contactTypeRoutes);
   await app.register(employeeRoutes);
   await app.register(uploadRoutes);
   await app.register(publicCardRoutes);

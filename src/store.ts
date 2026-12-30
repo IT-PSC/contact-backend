@@ -4,8 +4,18 @@ import path from "path";
 import { fileURLToPath } from "url";
 import {
   contactsFromLegacy,
+  defaultContactIcon,
+  defaultContactTypes,
+  isBuiltinContactType,
+  isContactIcon,
+  isContactType,
   legacyFromContacts,
+  mergeContactTypeCatalog,
+  normalizeContactTypeDef,
   resolveInputContacts,
+  slugifyContactType,
+  sortContactTypes,
+  contactKindForSlug,
 } from "./contacts.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import {
@@ -15,9 +25,11 @@ import {
   titleCaseLanguage,
 } from "./languages.js";
 import {
+  normalizeCompanyLocaleContent,
   normalizeLocaleContent,
   normalizeLocaleNames,
   primaryDepartmentName,
+  primaryFromCompanyLocale,
   primaryFromLocaleContent,
 } from "./locale-content.js";
 import { uniqueSlug } from "./slug.js";
@@ -26,6 +38,7 @@ import type {
   AdminUser,
   CompanyInput,
   CompanySettings,
+  ContactTypeDef,
   Department,
   Employee,
   EmployeeInput,
@@ -41,11 +54,47 @@ const ROOT = path.join(__dirname, "..");
 const DATA_DIR = path.join(ROOT, "data");
 const STORE_PATH = path.join(DATA_DIR, "store.json");
 
+const DEFAULT_COMPANY_LANGUAGES = ["english", "khmer", "chinese"];
+
 const defaultCompany = (): CompanySettings => ({
   name: "SANDAI",
   logoUrl: "/sandai-logo.png",
   slogan: "SMART STRATEGY STRONGER TOMORROW",
+  languages: [...DEFAULT_COMPANY_LANGUAGES],
+  localeContent: {
+    english: {
+      name: "SANDAI",
+      slogan: "SMART STRATEGY STRONGER TOMORROW",
+    },
+  },
 });
+
+function normalizeCompany(raw: Record<string, unknown>): CompanySettings {
+  const name = String(raw.name ?? "SANDAI").trim() || "SANDAI";
+  const slogan =
+    String(raw.slogan ?? "SMART STRATEGY STRONGER TOMORROW").trim() ||
+    "SMART STRATEGY STRONGER TOMORROW";
+  const logoUrl =
+    String(raw.logoUrl ?? "/sandai-logo.png").trim() || "/sandai-logo.png";
+  const localeContent = normalizeCompanyLocaleContent(raw.localeContent, {
+    name,
+    slogan,
+  });
+  const languages = normalizeSpokenLanguages(raw.languages);
+  const resolvedLanguages =
+    languages.length > 0 ? languages : [...DEFAULT_COMPANY_LANGUAGES];
+  for (const slug of Object.keys(localeContent)) {
+    if (!resolvedLanguages.includes(slug)) resolvedLanguages.push(slug);
+  }
+  const primary = primaryFromCompanyLocale(localeContent, { name, slogan });
+  return {
+    name: primary.name || name,
+    logoUrl,
+    slogan: primary.slogan || slogan,
+    languages: resolvedLanguages,
+    localeContent,
+  };
+}
 
 function normalizeEmployee(raw: Record<string, unknown>, fallbackDeptId = ""): Employee {
   const name = String(raw.name ?? "").trim();
@@ -212,6 +261,12 @@ function normalizeStore(raw: Record<string, unknown>): StoreData {
     .filter((item): item is Language => Boolean(item));
   const languages = mergeLanguageCatalog(languagesParsed, employees);
 
+  const contactTypesRaw = Array.isArray(raw.contactTypes) ? raw.contactTypes : [];
+  const contactTypesParsed = contactTypesRaw
+    .map((item) => normalizeContactTypeDef(item as Record<string, unknown>))
+    .filter((item): item is ContactTypeDef => Boolean(item));
+  const contactTypes = mergeContactTypeCatalog(contactTypesParsed, employees);
+
   const adminsRaw = Array.isArray(raw.admins) ? raw.admins : [];
   let admins = adminsRaw
     .map((item) => normalizeAdmin(item as Record<string, unknown>))
@@ -221,16 +276,10 @@ function normalizeStore(raw: Record<string, unknown>): StoreData {
   }
 
   return {
-    company: {
-      name: String(companyRaw.name ?? "SANDAI").trim() || "SANDAI",
-      logoUrl:
-        String(companyRaw.logoUrl ?? "/sandai-logo.png").trim() || "/sandai-logo.png",
-      slogan:
-        String(companyRaw.slogan ?? "SMART STRATEGY STRONGER TOMORROW").trim() ||
-        "SMART STRATEGY STRONGER TOMORROW",
-    },
+    company: normalizeCompany(companyRaw),
     departments,
     languages,
+    contactTypes,
     employees,
     admins,
   };
@@ -289,6 +338,7 @@ const seedData = (): StoreData => {
     company: defaultCompany(),
     departments,
     languages: defaultLanguages(now),
+    contactTypes: defaultContactTypes(now),
     employees: [
       {
         id: randomUUID(),
@@ -451,12 +501,42 @@ export async function getCompany(): Promise<CompanySettings> {
 
 export async function updateCompany(input: CompanyInput): Promise<CompanySettings> {
   const store = await ensureStore();
-  const name = input.name.trim();
-  if (!name) throw new Error("Company name is required");
+  const current = store.company;
+  const fallbackName = input.name.trim() || current.name;
+  const fallbackSlogan = input.slogan.trim();
+  let localeContent = current.localeContent;
+
+  if (input.localeContent) {
+    localeContent = normalizeCompanyLocaleContent(input.localeContent);
+  } else {
+    localeContent = {
+      ...current.localeContent,
+      english: {
+        name: fallbackName,
+        slogan: fallbackSlogan,
+      },
+    };
+  }
+
+  const languages = normalizeSpokenLanguages(input.languages);
+  const resolvedLanguages =
+    languages.length > 0
+      ? languages
+      : current.languages.length > 0
+        ? current.languages
+        : [...DEFAULT_COMPANY_LANGUAGES];
+  const primary = primaryFromCompanyLocale(localeContent, {
+    name: fallbackName,
+    slogan: fallbackSlogan,
+  });
+  if (!primary.name) throw new Error("Company name is required");
+
   store.company = {
-    name,
-    logoUrl: input.logoUrl?.trim() ?? store.company.logoUrl,
-    slogan: input.slogan.trim(),
+    name: primary.name,
+    logoUrl: input.logoUrl?.trim() ?? current.logoUrl,
+    slogan: primary.slogan,
+    languages: resolvedLanguages,
+    localeContent,
   };
   await writeStore(store);
   return store.company;
@@ -575,6 +655,13 @@ function validateEmployeeInput(input: EmployeeInput, store: StoreData) {
   if (!store.departments.some((d) => d.id === input.departmentId)) {
     throw new Error("Invalid department");
   }
+  const contacts = resolveInputContacts(input);
+  const allowed = new Set(store.contactTypes.map((type) => type.slug));
+  for (const contact of contacts) {
+    if (!allowed.has(contact.type)) {
+      throw new Error(`Unknown contact type: ${contact.type}`);
+    }
+  }
 }
 
 function ensureLanguagesInStore(store: StoreData, slugs: string[]) {
@@ -640,6 +727,97 @@ function buildEmployeeFields(input: EmployeeInput, store: StoreData, current?: E
 export async function listLanguages(): Promise<Language[]> {
   const store = await ensureStore();
   return [...store.languages].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function listContactTypes(): Promise<ContactTypeDef[]> {
+  const store = await ensureStore();
+  return sortContactTypes(store.contactTypes);
+}
+
+export async function createContactType(
+  name: string,
+  icon?: string,
+): Promise<ContactTypeDef> {
+  const store = await ensureStore();
+  const label = name.trim();
+  const slug = slugifyContactType(label);
+  if (!label || !slug || !isContactType(slug)) {
+    throw new Error("Contact type name is required");
+  }
+  if (label.length > 40) throw new Error("Contact type name is too long");
+  const iconKey = String(icon ?? "").trim().toLowerCase();
+  if (iconKey && !isContactIcon(iconKey)) {
+    throw new Error("Unknown contact icon");
+  }
+  if (
+    store.contactTypes.some(
+      (type) =>
+        type.slug === slug || type.name.toLowerCase() === label.toLowerCase(),
+    )
+  ) {
+    throw new Error("Contact type already exists");
+  }
+  const contactType: ContactTypeDef = {
+    id: randomUUID(),
+    name: label,
+    slug,
+    builtin: false,
+    kind: contactKindForSlug(slug),
+    icon: iconKey && isContactIcon(iconKey) ? iconKey : defaultContactIcon(slug),
+    createdAt: new Date().toISOString(),
+  };
+  store.contactTypes.push(contactType);
+  store.contactTypes = sortContactTypes(store.contactTypes);
+  await writeStore(store);
+  return contactType;
+}
+
+export async function updateContactType(
+  id: string,
+  input: { name: string; icon?: string },
+): Promise<ContactTypeDef> {
+  const store = await ensureStore();
+  const label = input.name.trim();
+  if (!label) throw new Error("Contact type name is required");
+  if (label.length > 40) throw new Error("Contact type name is too long");
+  const iconKey = String(input.icon ?? "").trim().toLowerCase();
+  if (iconKey && !isContactIcon(iconKey)) {
+    throw new Error("Unknown contact icon");
+  }
+  const index = store.contactTypes.findIndex((type) => type.id === id);
+  if (index === -1) throw new Error("Contact type not found");
+  if (
+    store.contactTypes.some(
+      (type) =>
+        type.id !== id && type.name.toLowerCase() === label.toLowerCase(),
+    )
+  ) {
+    throw new Error("Contact type already exists");
+  }
+  store.contactTypes[index] = {
+    ...store.contactTypes[index],
+    name: label,
+    icon: iconKey && isContactIcon(iconKey) ? iconKey : store.contactTypes[index].icon,
+  };
+  await writeStore(store);
+  return store.contactTypes[index];
+}
+
+export async function deleteContactType(id: string): Promise<void> {
+  const store = await ensureStore();
+  const contactType = store.contactTypes.find((type) => type.id === id);
+  if (!contactType) throw new Error("Contact type not found");
+  if (contactType.builtin || isBuiltinContactType(contactType.slug)) {
+    throw new Error("Built-in contact types cannot be deleted");
+  }
+  const inUse = store.employees.some((employee) =>
+    (employee.contacts ?? []).some((contact) => contact.type === contactType.slug),
+  );
+  if (inUse) {
+    throw new Error("Cannot delete a contact type that is still used by an employee");
+  }
+  store.contactTypes = store.contactTypes.filter((type) => type.id !== id);
+  await writeStore(store);
 }
 
 export async function createLanguage(name: string): Promise<Language> {

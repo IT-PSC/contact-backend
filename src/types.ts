@@ -9,14 +9,25 @@ export type Department = {
   createdAt: string;
 };
 
-export type CompanySettings = {
+/** Slug for a spoken language (preset or custom), e.g. "khmer", "spanish". */
+export type SpokenLanguage = string;
+
+export type CompanyLocaleContent = {
   name: string;
-  logoUrl: string;
   slogan: string;
 };
 
-/** Slug for a spoken language (preset or custom), e.g. "khmer", "spanish". */
-export type SpokenLanguage = string;
+export type CompanySettings = {
+  /** Primary name (usually English); used in lists, vCard, and as fallback. */
+  name: string;
+  logoUrl: string;
+  /** Primary slogan (usually English); used as fallback. */
+  slogan: string;
+  /** Languages selected for localized company name and slogan. */
+  languages: SpokenLanguage[];
+  /** Company name and slogan keyed by spoken-language slug. */
+  localeContent: Record<string, CompanyLocaleContent>;
+};
 
 export type Language = {
   id: string;
@@ -25,16 +36,21 @@ export type Language = {
   createdAt: string;
 };
 
-export type ContactType =
-  | "phone"
-  | "telegram"
-  | "facebook"
-  | "tiktok"
-  | "linkedin"
-  | "whatsapp"
-  | "instagram"
-  | "website"
-  | "custom";
+/** Built-in or admin-created contact type slug, e.g. "phone", "line". */
+export type ContactType = string;
+
+export type ContactKind = "phone" | "link";
+
+export type ContactTypeDef = {
+  id: string;
+  name: string;
+  slug: string;
+  builtin: boolean;
+  kind: ContactKind;
+  /** Icon key shown on the namecard, e.g. "whatsapp" or "line". */
+  icon: string;
+  createdAt: string;
+};
 
 export type ContactLink = {
   id: string;
@@ -98,6 +114,7 @@ export type StoreData = {
   company: CompanySettings;
   departments: Department[];
   languages: Language[];
+  contactTypes: ContactTypeDef[];
   employees: Employee[];
   admins: AdminUser[];
 };
@@ -123,4 +140,6 @@ export type CompanyInput = {
   name: string;
   logoUrl?: string;
   slogan: string;
+  languages?: SpokenLanguage[];
+  localeContent?: Record<string, Partial<CompanyLocaleContent>>;
 };

@@ -40,9 +40,64 @@ export const languageInputSchema = {
   },
 } as const;
 
+export const contactTypeDefSchema = {
+  type: "object",
+  required: ["id", "name", "slug", "builtin", "kind", "icon", "createdAt"],
+  properties: {
+    id: { type: "string", format: "uuid" },
+    name: { type: "string", examples: ["Line"] },
+    slug: { type: "string", examples: ["line"] },
+    builtin: { type: "boolean", examples: [false] },
+    kind: { type: "string", enum: ["phone", "link"], examples: ["link"] },
+    icon: {
+      type: "string",
+      examples: ["line"],
+      description:
+        "Namecard icon key: phone, telegram, facebook, tiktok, linkedin, whatsapp, instagram, website, custom, line, wechat, youtube, x, messenger, snapchat, or link.",
+    },
+    createdAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+export const contactTypeInputSchema = {
+  type: "object",
+  required: ["name"],
+  properties: {
+    name: { type: "string", minLength: 1, maxLength: 40, examples: ["Line"] },
+    icon: {
+      type: "string",
+      examples: ["line"],
+      description: "Optional namecard icon key. Defaults from the type name when omitted.",
+    },
+  },
+} as const;
+
+const companyLocaleContentSchema = {
+  type: "object",
+  additionalProperties: {
+    type: "object",
+    properties: {
+      name: { type: "string" },
+      slogan: { type: "string" },
+    },
+  },
+  examples: [
+    {
+      english: {
+        name: "SANDAI",
+        slogan: "SMART STRATEGY STRONGER TOMORROW",
+      },
+      khmer: {
+        name: "SANDAI",
+        slogan: "យុទ្ធសាស្ត្រឆ្លាត ថ្ងៃស្អែករឹងមាំ",
+      },
+    },
+  ],
+} as const;
+
 export const companySchema = {
   type: "object",
-  required: ["name", "logoUrl", "slogan"],
+  required: ["name", "logoUrl", "slogan", "languages", "localeContent"],
   properties: {
     name: { type: "string", examples: ["SANDAI"] },
     logoUrl: { type: "string", examples: ["/sandai-logo.png"] },
@@ -50,6 +105,12 @@ export const companySchema = {
       type: "string",
       examples: ["SMART STRATEGY STRONGER TOMORROW"],
     },
+    languages: {
+      type: "array",
+      items: { type: "string" },
+      examples: [["english", "khmer", "chinese"]],
+    },
+    localeContent: companyLocaleContentSchema,
   },
 } as const;
 
@@ -63,6 +124,12 @@ export const companyInputSchema = {
       examples: ["SMART STRATEGY STRONGER TOMORROW"],
     },
     logoUrl: { type: "string", examples: ["/sandai-logo.png"] },
+    languages: {
+      type: "array",
+      items: { type: "string" },
+      examples: [["english", "khmer", "chinese"]],
+    },
+    localeContent: companyLocaleContentSchema,
   },
 } as const;
 
@@ -110,17 +177,11 @@ export const departmentInputSchema = {
 
 export const contactTypeSchema = {
   type: "string",
-  enum: [
-    "phone",
-    "telegram",
-    "facebook",
-    "tiktok",
-    "linkedin",
-    "whatsapp",
-    "instagram",
-    "website",
-    "custom",
-  ],
+  minLength: 1,
+  maxLength: 40,
+  examples: ["phone", "telegram", "line"],
+  description:
+    "Contact type slug from the catalog. Built-ins include phone, telegram, facebook, tiktok, linkedin, whatsapp, instagram, website, and custom. Admins can add more.",
 } as const;
 
 export const contactLinkSchema = {
@@ -259,6 +320,11 @@ export const cardPayloadSchema = {
     departmentLocaleNames: {
       type: "object",
       additionalProperties: { type: "string" },
+    },
+    contactTypes: {
+      type: "array",
+      items: contactTypeDefSchema,
+      description: "Catalog used to pick the namecard icon for each contact type.",
     },
   },
 } as const;

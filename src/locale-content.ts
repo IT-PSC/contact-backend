@@ -1,4 +1,10 @@
-import type { Department, Employee, EmployeeLocaleContent } from "./types.js";
+import type {
+  CompanyLocaleContent,
+  CompanySettings,
+  Department,
+  Employee,
+  EmployeeLocaleContent,
+} from "./types.js";
 
 export const emptyLocaleContent = (): EmployeeLocaleContent => ({
   name: "",
@@ -167,4 +173,106 @@ export function resolveDepartmentName(
   }
   if (names[cardLang]?.trim()) return names[cardLang].trim();
   return department.name?.trim() || fallback;
+}
+
+export const emptyCompanyLocale = (): CompanyLocaleContent => ({
+  name: "",
+  slogan: "",
+});
+
+function readCompanyEntry(raw: unknown): CompanyLocaleContent {
+  if (!raw || typeof raw !== "object") return emptyCompanyLocale();
+  const entry = raw as Record<string, unknown>;
+  return {
+    name: String(entry.name ?? "").trim(),
+    slogan: String(entry.slogan ?? "").trim(),
+  };
+}
+
+export function normalizeCompanyLocaleContent(
+  raw: unknown,
+  fallback?: CompanyLocaleContent,
+): Record<string, CompanyLocaleContent> {
+  const source =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const result: Record<string, CompanyLocaleContent> = {};
+
+  for (const [key, value] of Object.entries(source)) {
+    const slug = LEGACY_TO_SLUG[key] ?? key;
+    if (!slug) continue;
+    const entry = readCompanyEntry(value);
+    if (!entry.name && !entry.slogan) continue;
+    result[slug] = entry;
+  }
+
+  if (
+    fallback &&
+    !Object.values(result).some((item) => item.name || item.slogan) &&
+    (fallback.name || fallback.slogan)
+  ) {
+    result.english = {
+      name: fallback.name,
+      slogan: fallback.slogan,
+    };
+  }
+
+  return result;
+}
+
+export function primaryFromCompanyLocale(
+  localeContent: Record<string, CompanyLocaleContent>,
+  fallback: CompanyLocaleContent = emptyCompanyLocale(),
+): CompanyLocaleContent {
+  for (const slug of ["english", "en"]) {
+    const item = localeContent[slug];
+    if (item && (item.name || item.slogan)) {
+      return {
+        name: item.name || fallback.name,
+        slogan: item.slogan || fallback.slogan,
+      };
+    }
+  }
+  for (const item of Object.values(localeContent)) {
+    if (item.name || item.slogan) {
+      return {
+        name: item.name || fallback.name,
+        slogan: item.slogan || fallback.slogan,
+      };
+    }
+  }
+  return fallback;
+}
+
+export function resolveCompanyLocale(
+  company: Pick<CompanySettings, "name" | "slogan" | "localeContent">,
+  cardLang: "en" | "km" | "zh" | string,
+): CompanyLocaleContent {
+  const content = company.localeContent ?? {};
+  const aliases =
+    cardLang in CARD_LANG_ALIASES
+      ? CARD_LANG_ALIASES[cardLang as "en" | "km" | "zh"]
+      : [cardLang];
+
+  for (const slug of aliases) {
+    const localized = content[slug];
+    if (localized?.name?.trim() || localized?.slogan?.trim()) {
+      return {
+        name: localized.name?.trim() || company.name,
+        slogan: localized.slogan?.trim() || company.slogan,
+      };
+    }
+  }
+
+  const direct = content[cardLang];
+  if (direct) {
+    return {
+      name: direct.name?.trim() || company.name,
+      slogan: direct.slogan?.trim() || company.slogan,
+    };
+  }
+
+  return {
+    name: company.name,
+    slogan: company.slogan,
+  };
 }
