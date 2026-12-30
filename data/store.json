@@ -293,7 +293,7 @@
       "name": "SANDAI Admin",
       "email": "admin@sandai.com",
       "photoUrl": "",
-      "passwordHash": "scrypt$6e3c810bbba6f0cba1afb341f58ad13d$1faaa3a18319c2e7aa04e5f0fe992cc1852ffb731e9d5a270d3322787f294c7b4696e6d9475d3b17f6790267a29d6ee8383d45e52c8f2837fc5cad1beea375a3",
+      "passwordHash": "scrypt$c14317362eb55183528ac5dff99fab38$20d07c203220153826e0868aba8a86031c77495f91a41448d7a4cdbf3649118160bc3de29c591978762caf542cea1d9f7822f5a1aa96de65312757977cd89430",
       "createdAt": "2026-12-30T03:06:31.570Z"
     }
   ]

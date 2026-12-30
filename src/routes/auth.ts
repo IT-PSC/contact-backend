@@ -24,7 +24,7 @@ const loginBodySchema = {
   required: ["email", "password"],
   properties: {
     email: { type: "string", examples: ["admin@sandai.com"] },
-    password: { type: "string", examples: ["Sandai@123"] },
+    password: { type: "string" },
   },
 } as const;
 
@@ -54,7 +54,7 @@ export async function authRoutes(app: FastifyInstance) {
       schema: {
         tags: ["Auth"],
         summary: "Admin login",
-        description: "Returns a JWT for Contact Admin. Default local account: `admin@sandai.com` / `Sandai@123`.",
+        description: "Returns a JWT for Contact Admin.",
         body: loginBodySchema,
         response: {
           200: {

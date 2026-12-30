@@ -11,14 +11,9 @@ npm run dev
 
 API base: [http://localhost:4000](http://localhost:4000)
 
-## Admin login (default)
+## Admin login
 
-```
-Email:    admin@sandai.com
-Password: Sandai@123
-```
-
-Use `POST /api/auth/login` then send `Authorization: Bearer <token>` for admin APIs.
+Use the admin email and password set for this environment with `POST /api/auth/login`, then send `Authorization: Bearer <token>` for admin APIs. Share those credentials with the client separately.
 
 ## Swagger docs
 
