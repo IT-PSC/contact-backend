@@ -69,8 +69,11 @@ export function buildVCard(employee: Employee, company: CompanySettings): string
     if (url) lines.push(`URL:${escapeVCard(url)}`);
   }
 
-  if (seenPhones.size === 0) {
-    pushIfValue(lines, "TEL;TYPE=CELL,VOICE:", employee.phone);
+  const employeePhone = employee.phone.trim();
+  const employeePhoneKey = employeePhone.replace(/[^\d+]/g, "");
+  if (employeePhone && employeePhoneKey && !seenPhones.has(employeePhoneKey)) {
+    seenPhones.add(employeePhoneKey);
+    lines.push(`TEL;TYPE=CELL,VOICE:${escapeVCard(employeePhone)}`);
   }
 
   if (noteParts.length > 0) {
@@ -81,6 +84,12 @@ export function buildVCard(employee: Employee, company: CompanySettings): string
   return `${lines.join("\r\n")}\r\n`;
 }
 
-export function isMobileContactClient(userAgent: string | undefined): boolean {
-  return /Android|iPhone|iPad|iPod|Mobile|Huawei|HarmonyOS/i.test(userAgent ?? "");
+export function isIosContactClient(userAgent: string | undefined): boolean {
+  return /iPhone|iPad|iPod/i.test(userAgent ?? "");
+}
+
+export function vcardContentDisposition(
+  userAgent: string | undefined,
+): "inline" | "attachment" {
+  return isIosContactClient(userAgent) ? "inline" : "attachment";
 }

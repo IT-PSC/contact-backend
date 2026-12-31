@@ -10,7 +10,7 @@ import {
   listContactTypes,
   listDepartments,
 } from "../store.js";
-import { buildVCard, isMobileContactClient } from "../vcard.js";
+import { buildVCard, vcardContentDisposition } from "../vcard.js";
 
 export async function publicCardRoutes(app: FastifyInstance) {
   app.get<{ Params: { slug: string } }>(
@@ -61,7 +61,7 @@ export async function publicCardRoutes(app: FastifyInstance) {
         tags: ["Public Cards"],
         summary: "Open or download vCard (.vcf)",
         description:
-          "Returns a vCard with name, organization, phone, and email. Mobile browsers receive it inline so the phone can open the Edit contact screen.",
+          "Returns a vCard with name, organization, phone, email, job title, and contact URLs. iPhone Safari receives it inline for the native contact preview. Other browsers receive a downloadable .vcf file.",
         params: slugParam,
         produces: ["text/vcard"],
         response: {
@@ -89,14 +89,13 @@ export async function publicCardRoutes(app: FastifyInstance) {
       const userAgent = Array.isArray(userAgentHeader)
         ? userAgentHeader[0]
         : userAgentHeader;
-      const disposition = isMobileContactClient(userAgent)
-        ? "inline"
-        : "attachment";
+      const disposition = vcardContentDisposition(userAgent);
 
       return reply
         .header("Content-Type", "text/vcard; charset=utf-8")
         .header("Content-Disposition", `${disposition}; filename="${filename}"`)
         .header("Cache-Control", "no-store")
+        .header("X-Content-Type-Options", "nosniff")
         .send(vcard);
     },
   );
